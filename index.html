@@ -1,0 +1,1174 @@
+
+<!doctype html>
+<html lang="rw">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Umucuruzi App — Enhanced</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+    body{background:#f2f2f2;padding:12px}
+    .login-container, .app { max-width:1000px;margin:20px auto;background:#fff;padding:18px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.06) }
+    .login-input{width:100%;padding:10px;margin:10px 0;border:1px solid #ddd;border-radius:6px}
+    .btn{background:#4caf50;color:#fff;border:none;padding:10px 14px;border-radius:6px;cursor:pointer}
+    .btn:disabled{background:#cccccc;cursor:not-allowed}
+    .btn-danger{background:#f44336}
+    .header{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #eee}
+    .sections{display:flex;gap:8px;margin:12px 0}
+    .section{display:none;background:#fff;padding:12px;border-radius:8px;margin-top:12px}
+    .table-container{overflow:auto;background:#fffefb;border:1px solid #ddd;padding:8px;border-radius:6px}
+    table{width:100%;border-collapse:collapse;min-width:700px}
+    th,td{border:1px solid #bbb;padding:8px;text-align:left}
+    th{background:#4caf50;color:#fff;position:sticky;top:0}
+    .nav-arrows{display:flex;justify-content:center;align-items:center;gap:12px;margin:12px}
+    .nav-arrow{width:44px;height:44px;border-radius:50%;border:none;background:#4caf50;color:#fff;font-size:18px;cursor:pointer}
+    .add-row{width:44px;height:44px;border-radius:50%;border:none;background:#4caf50;color:#fff;font-size:20px;cursor:pointer}
+    .expired{background:#fff0f0;color:#b00020;padding:10px;border-radius:6px;margin:10px 0}
+    .small{font-size:13px;color:#666}
+    textarea{width:100%;padding:8px;border-radius:6px;border:1px solid #ddd;min-height:100px}
+    input[type=date], input[type=number], input[type=text]{padding:6px;border:1px solid #ddd;border-radius:4px;width:100%}
+    .inline{display:inline-block}
+    .loading{opacity:0.7;pointer-events:none}
+    .payment-info{background:#e7f3ff;padding:10px;border-radius:6px;margin-bottom:8px}
+    .payment-details{margin-top:10px;padding:10px;background:#f9f9f9;border-radius:6px}
+    
+    /* NEW STYLES FOR ADDED FEATURES */
+    .search-btn{background:#4caf50;color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;margin-right:8px}
+    .search-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;padding:20px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.2);z-index:1000;min-width:300px}
+    .search-popup h4{margin-bottom:12px}
+    .search-popup input{margin-bottom:10px}
+    .search-popup .btn{margin-right:8px}
+    .overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999}
+    .suggestions-container{position:relative;width:100%}
+    .suggestions-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #ddd;border-top:none;border-radius:0 0 4px 4px;max-height:150px;overflow-y:auto;z-index:100;box-shadow:0 2px 5px rgba(0,0,0,0.1)}
+    .suggestion-item{padding:8px;cursor:pointer;border-bottom:1px solid #eee}
+    .suggestion-item:hover{background:#f5f5f5}
+    .suggestion-item:last-child{border-bottom:none}
+    .suggestion-name{font-weight:bold}
+    .suggestion-price{color:#666;margin-left:8px}
+    
+    /* Table cell suggestions container */
+    .table-suggestions-container{position:relative}
+    .table-suggestions-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #ddd;border-top:none;border-radius:0 0 4px 4px;max-height:150px;overflow-y:auto;z-index:100;box-shadow:0 2px 5px rgba(0,0,0,0.1)}
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="login" class="login-container">
+    <h2>Umucuruzi App</h2>
+    <p>Injiza numero ya telephone yawe (10 digits)</p>
+    <input id="phoneInput" class="login-input" placeholder="079XXXXXXXX" maxlength="10" />
+    <button id="loginBtn" class="btn">Injira</button>
+    <div id="loginError" style="color:#b00020;margin-top:8px;display:none"></div>
+    <div id="loginLoading" style="display:none;margin-top:8px;">Iyegerayo... <span id="loginStatus"></span></div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="app" style="display:none">
+    <div class="header">
+      <div>
+        <div style="display:flex;align-items:center">
+          <button id="searchBtn" class="search-btn" title="Shakisha">🔍</button>
+          <h3>Umucuruzi App <span id="appStatus" style="font-size:14px;margin-left:8px"></span></h3>
+        </div>
+        <div class="small">Ukomoka: <strong id="userPhone"></strong> — <span id="daysLeft"></span></div>
+      </div>
+      <div>
+        <button id="payBtn" class="btn" onclick="openSection('payment')">Ishyura</button>
+        <button id="logoutBtn" class="btn btn-danger" onclick="doLogout()">Sohoka</button>
+      </div>
+    </div>
+
+    <div class="sections">
+      <button class="btn" onclick="openSection('purchases')">Ibyaguzwe</button>
+      <button class="btn" onclick="openSection('sales')">Ibyagurishijwe</button>
+      <button class="btn" onclick="openSection('products')">Ibicuruzwa</button>
+    </div>
+
+    <!-- Purchase Section -->
+    <div id="purchases" class="section">
+      <h4>Ibyaguzwe</h4>
+      <div class="nav-arrows">
+        <button class="nav-arrow" onclick="paginate('prev')">←</button>
+        <div>Page <span id="pageNum">1</span> of <span id="pageTotal">1</span></div>
+        <button class="nav-arrow" onclick="paginate('next')">→</button>
+      </div>
+      <div class="table-container">
+        <table id="purchasesTable">
+          <thead>
+            <tr><th>Itariki</th><th>Ibicuruzwa</th><th>Ingano</th><th>Igiciro</th><th>Totali</th><th>Ibikorwa</th></tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot><tr><td colspan="5" style="text-align:right"><strong>Totali yose:</strong></td><td><strong id="purchasesTotal">0 RWF</strong></td></tr></tfoot>
+        </table>
+        <div style="text-align:right;margin-top:8px">
+          <button class="add-row" onclick="addRow('purchase')">+</button>
+        </div>
+      </div>
+      <div id="profitPurchases" style="margin-top:12px">Inyungu: 0 RWF</div>
+    </div>
+    
+    <!-- Sales Section -->
+    <div id="sales" class="section">
+      <h4>Ibyagurishijwe</h4>
+      <div class="nav-arrows">
+        <button class="nav-arrow" onclick="paginateSales('prev')">←</button>
+        <div>Page <span id="pageNumSales">1</span> of <span id="pageTotalSales">1</span></div>
+        <button class="nav-arrow" onclick="paginateSales('next')">→</button>
+      </div>
+      <div class="table-container">
+        <table id="salesTable">
+          <thead>
+            <tr><th>Itariki</th><th>Ibicuruzwa</th><th>Ingano</th><th>Igiciro</th><th>Totali</th><th>Ibikorwa</th></tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot><tr><td colspan="5" style="text-align:right"><strong>Totali yose:</strong></td><td><strong id="salesTotal">0 RWF</strong></td></tr></tfoot>
+        </table>
+        <div style="text-align:right;margin-top:8px">
+          <button class="add-row" onclick="addRow('sale')">+</button>
+        </div>
+      </div>
+      <div id="profitSales" style="margin-top:12px">Inyungu: 0 RWF</div>
+    </div>
+
+    <!-- Products -->
+    <div id="products" class="section">
+      <h4>Gucunga Ibicuruzwa</h4>
+      <div style="display:flex;gap:8px;margin:10px 0">
+        <div class="suggestions-container">
+          <input id="prodName" type="text" placeholder="Izina ry'igicuruzwa" oninput="showProductSuggestions(this)" />
+          <div id="suggestionsList" class="suggestions-list" style="display:none"></div>
+        </div>
+        <input id="prodPrice" type="number" placeholder="Igiciro" />
+        <button class="btn" onclick="addProduct()">Ongeraho</button>
+      </div>
+      <div class="table-container">
+        <table id="productsTable">
+          <thead><tr><th>Izina</th><th>Igiciro</th><th>Ibikorwa</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+<!-- Payment -->
+    <div id="payment" class="section">
+      <h4>Kwishyura</h4>
+      <div class="payment-info">
+        <div>Ishyura kuri <strong>627763</strong> — Amazina: <strong>Shyaka</strong></div>
+        <div class="small">Urugero: <code>TxId:23464346779*S*Your payment of 1500 RWF to Shyaka 627763 was completed at 2025-10-13 19:09:44. Balance: 160,583 RWF. Fee 0 RWF.*EN#</code></div>
+      </div>
+      <textarea id="paymentMsg" placeholder="Andika ubutumwa bwa Mobile Money ugiriye hano..."></textarea>
+      <div id="paymentDetails" class="payment-details" style="display:none">
+        <h5>Amakuru y'ishyura:</h5>
+        <div><strong>TXID:</strong> <span id="detectedTxid"></span></div>
+        <div><strong>Amafaranga:</strong> <span id="detectedAmount"></span></div>
+        <div><strong>Uwakiriye:</strong> <span id="detectedRecipient"></span></div>
+        <div><strong>CodeID:</strong> <span id="detectedCodeId"></span></div>
+      </div>
+      <div style="margin-top:8px">
+        <button class="btn" onclick="verifyPayment()">Ohereza</button>
+        <span id="paymentStatus" style="margin-left:10px"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Popup -->
+  <div id="searchPopup" class="search-popup" style="display:none">
+    <h4>Shakisha ku Itariki</h4>
+    <div>
+      <label for="fromDate">Kuva Itariki:</label>
+      <input type="date" id="fromDate" class="login-input">
+    </div>
+    <div>
+      <label for="toDate">Kugeza Itariki:</label>
+      <input type="date" id="toDate" class="login-input">
+    </div>
+    <div style="margin-top:12px;text-align:right">
+      <button class="btn" onclick="applyDateFilter()">Shakisha</button>
+      <button class="btn btn-danger" onclick="closeSearchPopup()">Funga</button>
+    </div>
+  </div>
+  <div id="overlay" class="overlay" style="display:none"></div>
+
+<script>
+/* -------------------------
+  IndexedDB simple wrapper
+------------------------- */
+const DB_NAME = 'UmucuruziAppDB_v5'; // Updated version for new features
+let db = null;
+let dbInitialized = false;
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    console.log('Opening database...');
+    const req = indexedDB.open(DB_NAME, 5); // Updated version
+    
+    req.onupgradeneeded = e => {
+      console.log('Database upgrade needed');
+      const idb = e.target.result;
+      
+      // Create object stores if they don't exist
+      if (!idb.objectStoreNames.contains('users')) {
+        console.log('Creating users store');
+        const users = idb.createObjectStore('users', { keyPath: 'phone' });
+        users.createIndex('paymentDate', 'paymentDate', { unique:false });
+      }
+      
+      if (!idb.objectStoreNames.contains('products')) {
+        console.log('Creating products store');
+        const st = idb.createObjectStore('products', { keyPath:'id', autoIncrement:true });
+        st.createIndex('user','user',{unique:false});
+      }
+      
+      if (!idb.objectStoreNames.contains('purchases')) {
+        console.log('Creating purchases store');
+        const st = idb.createObjectStore('purchases', { keyPath:'id', autoIncrement:true });
+        st.createIndex('user','user',{unique:false});
+        st.createIndex('date','date',{unique:false});
+      }
+      
+      if (!idb.objectStoreNames.contains('sales')) {
+        console.log('Creating sales store');
+        const st = idb.createObjectStore('sales', { keyPath:'id', autoIncrement:true });
+        st.createIndex('user','user',{unique:false});
+        st.createIndex('date','date',{unique:false});
+      }
+      
+      // Create transactions store for tracking TXIDs
+      if (!idb.objectStoreNames.contains('transactions')) {
+        console.log('Creating transactions store');
+        const st = idb.createObjectStore('transactions', { keyPath:'txid' });
+        st.createIndex('user','user',{unique:false});
+      }
+    };
+    
+    req.onsuccess = e => { 
+      console.log('Database opened successfully');
+      db = e.target.result;
+      dbInitialized = true;
+      resolve(db); 
+    };
+    
+    req.onerror = e => {
+      console.error('Database error:', e.target.error);
+      reject(e.target.error);
+    };
+    
+    req.onblocked = e => {
+      console.error('Database blocked');
+      reject(new Error('Database blocked by other tabs'));
+    };
+  });
+}
+
+function idbGet(store, key) {
+  return new Promise((res, rej) => {
+    if (!db) return rej(new Error('Database not initialized'));
+    const tx = db.transaction(store, 'readonly');
+    const st = tx.objectStore(store);
+    const r = st.get(key);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function idbGetAll(store) {
+  return new Promise((res, rej) => {
+    if (!db) return rej(new Error('Database not initialized'));
+    const tx = db.transaction(store, 'readonly');
+    const st = tx.objectStore(store);
+    const r = st.getAll();
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function idbAdd(store, value) {
+  return new Promise((res, rej) => {
+    if (!db) return rej(new Error('Database not initialized'));
+    const tx = db.transaction(store, 'readwrite');
+    const st = tx.objectStore(store);
+    const r = st.add(value);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function idbPut(store, value) {
+  return new Promise((res, rej) => {
+    if (!db) return rej(new Error('Database not initialized'));
+    const tx = db.transaction(store, 'readwrite');
+    const st = tx.objectStore(store);
+    const r = st.put(value);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function idbDelete(store, key) {
+  return new Promise((res, rej) => {
+    if (!db) return rej(new Error('Database not initialized'));
+    const tx = db.transaction(store, 'readwrite');
+    const st = tx.objectStore(store);
+    const r = st.delete(key);
+    r.onsuccess = () => res(true);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+/* -------------------------
+  App state
+------------------------- */
+let currentUser = null;
+let products = [], purchases = [], sales = [];
+const PAGE_SIZE = 8;
+let purchasesPage = 0, salesPage = 0;
+let dateFilterActive = false;
+let filteredPurchases = [];
+let filteredSales = [];
+
+/* -------------------------
+  Utilities
+------------------------- */
+function todayIso() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function normalizeDigits(s='') {
+  return (''+s).replace(/\D/g,'');
+}
+
+function endsWithShort(a,b) {
+  const A=normalizeDigits(a), B=normalizeDigits(b);
+  if(!A || !B) return false;
+  return A.endsWith(B) || A.endsWith(B.slice(-7));
+}
+
+function escapeHtml(s='') { 
+  return (''+s).replace(/[&<>"']/g, c=>({ 
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"
+  }[c])); 
+}
+
+/* -------------------------
+  Login / session - FIXED VERSION
+------------------------- */
+async function init() {
+  console.log('Initializing app...');
+  try {
+    // Show loading state
+    document.getElementById('loginStatus').textContent = 'Iyegerayo...';
+    document.getElementById('loginLoading').style.display = 'block';
+    document.getElementById('loginBtn').disabled = true;
+    
+    await openDatabase();
+    
+    // Hide loading state
+    document.getElementById('loginLoading').style.display = 'none';
+    document.getElementById('loginBtn').disabled = false;
+    
+    const saved = localStorage.getItem('umucuruzi_user_phone');
+    if (saved) {
+      document.getElementById('phoneInput').value = saved;
+      // Auto-login if phone number is saved
+      await doLogin();
+    }
+    
+    // Set up event listeners
+    document.getElementById('loginBtn').addEventListener('click', doLogin);
+    document.getElementById('phoneInput').addEventListener('keypress', e => { 
+      if(e.key === 'Enter') doLogin(); 
+    });
+    
+    // Add search button listener
+    document.getElementById('searchBtn').addEventListener('click', openSearchPopup);
+    
+    console.log('App initialized successfully');
+  } catch (error) {
+    console.error('Initialization error:', error);
+    document.getElementById('loginError').textContent = 'Ikosa mu gufungura app: ' + error.message;
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('loginLoading').style.display = 'none';
+    document.getElementById('loginBtn').disabled = false;
+  }
+}
+async function doLogin(){
+  console.log('Login attempted');
+  
+  const phone = document.getElementById('phoneInput').value.trim();
+  const errDiv = document.getElementById('loginError');
+  errDiv.style.display = 'none';
+  
+  // Validate phone number
+  if(!phone || phone.length !== 10 || !/^\d+$/.test(phone)) {
+    errDiv.textContent = 'Andika numero ya telephone nziza (10 digits)';
+    errDiv.style.display = 'block';
+    return;
+  }
+  
+  // Show loading state
+  document.getElementById('loginStatus').textContent = 'Iyegerayo...';
+  document.getElementById('loginLoading').style.display = 'block';
+  document.getElementById('loginBtn').disabled = true;
+  
+  try {
+    // Ensure database is ready
+    if (!dbInitialized) {
+      await openDatabase();
+    }
+    
+    // Check if user exists or create new user
+    let user = await idbGet('users', phone);
+    if(!user) {
+      console.log('Creating new user:', phone);
+      user = { 
+        phone, 
+        createdAt: new Date().toISOString(), 
+        status:'trial', 
+        paymentDate: null,
+        trialStartDate: new Date().toISOString() // Track trial start date
+      };
+      await idbPut('users', user);
+    }
+    
+    currentUser = user;
+    localStorage.setItem('umucuruzi_user_phone', phone);
+    
+    // Load user data
+    await loadAllUserData();
+    
+    // Hide loading and show app
+    document.getElementById('loginLoading').style.display = 'none';
+    showApp();
+    
+  } catch(error) {
+    console.error('Login error:', error);
+    errDiv.textContent = 'Ikosa mu kwinjira: ' + error.message;
+    errDiv.style.display = 'block';
+    document.getElementById('loginLoading').style.display = 'none';
+    document.getElementById('loginBtn').disabled = false;
+  }
+}
+
+function showApp(){
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('userPhone').textContent = currentUser.phone;
+  updateSubscriptionUI();
+  openSection('purchases');
+}
+
+/* -------------------------
+  Subscription helpers
+------------------------- */
+function isActiveSub(user){
+  if(!user) return false;
+  
+  // Check if user is in trial period (2 days)
+  if(user.trialStartDate && !user.paymentDate) {
+    const trialStart = new Date(user.trialStartDate);
+    const now = new Date();
+    const diff = Math.floor((now - trialStart) / (1000*60*60*24));
+    if(diff < 2) return true; // Still in trial period
+  }
+  
+  // Check if user has active payment
+  if(!user.paymentDate) return false;
+  
+  const start = new Date(user.paymentDate);
+  const now = new Date();
+  const diff = Math.floor((now - start) / (1000*60*60*24));
+  return diff < 30; // 30 days subscription
+}
+
+function daysLeft(user){
+  if(!user) return 0;
+  
+  // Check trial period
+  if(user.trialStartDate && !user.paymentDate) {
+    const trialStart = new Date(user.trialStartDate);
+    const diff = Math.floor((new Date() - trialStart) / (1000*60*60*24));
+    return Math.max(0, 2 - diff); // 2 days trial
+  }
+  
+  // Check subscription period
+  if(!user.paymentDate) return 0;
+  
+  const start = new Date(user.paymentDate);
+    const diff = Math.floor((new Date() - start) / (1000*60*60*24));
+  return Math.max(0, 30 - diff); // 30 days subscription
+}
+
+function updateSubscriptionUI(){
+  const el = document.getElementById('daysLeft');
+  const status = document.getElementById('appStatus');
+  
+  if(isActiveSub(currentUser)){
+    const days = daysLeft(currentUser);
+    if(currentUser.trialStartDate && !currentUser.paymentDate) {
+      el.textContent = 'Iminsi ' + days + ' isigaye (Trial)';
+      status.textContent = 'Trial';
+      status.style.color = '#fff';
+      status.style.background = '#ff9800';
+    } else {
+      el.textContent = 'Iminsi ' + days + ' isigaye';
+      status.textContent = 'Yemewe';
+      status.style.color = '#fff';
+      status.style.background = '#4caf50';
+    }
+    removeExpiredWarning();
+  } else {
+    el.textContent = 'Irakenewe kwishyura';
+    status.textContent = 'Irakenewe kwishyura';
+    status.style.color = '#fff';
+    status.style.background = '#b00020';
+    renderExpiredWarning();
+  }
+}
+
+function renderExpiredWarning(){
+  removeExpiredWarning();
+  const w = document.createElement('div');
+  w.className = 'expired';
+  w.id = 'expiredWarning';
+  w.innerHTML = `⚠️ Konti yawe irangiye. Kwishyura RWF <strong>1,500</strong> kugirango ukomeze gukoresha. <button class="btn" style="margin-left:8px" onclick="openSection('payment')">Kwishyura Nonaha</button>`;
+  document.getElementById('app').insertBefore(w, document.getElementById('purchases'));
+}
+
+function removeExpiredWarning(){
+  const ex = document.getElementById('expiredWarning'); 
+  if(ex) ex.remove();
+}
+
+/* -------------------------
+  Data loading & persistence
+------------------------- */
+async function loadAllUserData(){
+  try {
+    console.log('Loading user data for:', currentUser.phone);
+    
+    // Load all data in parallel
+    const [allProducts, allPurchases, allSales] = await Promise.all([
+      idbGetAll('products'),
+      idbGetAll('purchases'),
+      idbGetAll('sales')
+    ]);
+    
+    // Filter by current user
+    products = allProducts.filter(p => p.user === currentUser.phone);
+    purchases = allPurchases.filter(p => p.user === currentUser.phone)
+      .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+    sales = allSales.filter(s => s.user === currentUser.phone)
+      .sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+    
+    purchasesPage = 0; 
+    salesPage = 0;
+    
+    updateTablesUI();
+    updateSubscriptionUI();
+    
+    console.log('Data loaded - Products:', products.length, 'Purchases:', purchases.length, 'Sales:', sales.length);
+    
+  } catch(e) {
+    console.error('Error loading user data:', e);
+    alert('Ikosa mu kubona amakuru yawe: ' + e.message);
+  }
+}
+
+/* -------------------------
+  UI sections
+------------------------- */
+function openSection(name){
+  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+  document.getElementById(name).style.display = 'block';
+}
+function doLogout(){
+  currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login').style.display = 'block';
+  document.getElementById('phoneInput').value = '';
+}
+
+/* -------------------------
+  Pagination helpers
+------------------------- */
+function paginate(dir){
+  const data = dateFilterActive ? filteredPurchases : purchases;
+  const max = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+  if(dir === 'next') purchasesPage = Math.min(max-1, purchasesPage+1);
+  else purchasesPage = Math.max(0, purchasesPage-1);
+  document.getElementById('pageNum').textContent = purchasesPage+1;
+  document.getElementById('pageTotal').textContent = max;
+  renderPurchasesTable();
+}
+
+function paginateSales(dir){
+  const data = dateFilterActive ? filteredSales : sales;
+  const max = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+  if(dir === 'next') salesPage = Math.min(max-1, salesPage+1);
+  else salesPage = Math.max(0, salesPage-1);
+  document.getElementById('pageNumSales').textContent = salesPage+1;
+  document.getElementById('pageTotalSales').textContent = max;
+  renderSalesTable();
+}
+
+/* -------------------------
+  Render tables
+------------------------- */
+function updateTablesUI(){
+  const purchasesData = dateFilterActive ? filteredPurchases : purchases;
+  const salesData = dateFilterActive ? filteredSales : sales;
+  
+  const maxPurchases = Math.max(1, Math.ceil(purchasesData.length / PAGE_SIZE));
+  const maxSales = Math.max(1, Math.ceil(salesData.length / PAGE_SIZE));
+  
+  document.getElementById('pageNum').textContent = purchasesPage+1;
+  document.getElementById('pageTotal').textContent = maxPurchases;
+  document.getElementById('pageNumSales').textContent = salesPage+1;
+  document.getElementById('pageTotalSales').textContent = maxSales;
+  
+  renderPurchasesTable();
+  renderSalesTable();
+  renderProductsTable();
+  updateProfit();
+}
+
+function pageItems(arr, page){
+  const start = page * PAGE_SIZE;
+  return arr.slice(start, start + PAGE_SIZE);
+}
+
+function renderPurchasesTable(){
+  const tbody = document.querySelector('#purchasesTable tbody'); 
+  tbody.innerHTML = '';
+  const data = dateFilterActive ? filteredPurchases : purchases;
+  const items = pageItems(data, purchasesPage);
+  let total = 0;
+  
+  items.forEach(item => {
+    const qty = item.quantity || 0;
+    const price = item.price || 0;
+    const rowTotal = qty * price;
+    total += rowTotal;
+    
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="date" value="${item.date || todayIso()}" onchange="onPurchaseChange(${item.id}, this.value, 'date')" /></td>
+      <td class="table-suggestions-container">
+        <input type="text" value="${escapeHtml(item.product || '')}" oninput="showTableSuggestions(this, ${item.id}, 'purchase')" />
+        <div class="table-suggestions-list" style="display:none"></div>
+      </td>
+      <td><input type="number" value="${qty}" onchange="onPurchaseChange(${item.id}, this.value, 'quantity')" /></td>
+      <td><input type="number" value="${price}" onchange="onPurchaseChange(${item.id}, this.value, 'price')" /></td>
+      <td>${rowTotal} RWF</td>
+      <td><button class="btn btn-danger" onclick="deletePurchase(${item.id})">Gusiba</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  
+  document.getElementById('purchasesTotal').textContent = total + ' RWF';
+}
+
+function renderSalesTable(){
+  const tbody = document.querySelector('#salesTable tbody'); 
+  tbody.innerHTML = '';
+  const data = dateFilterActive ? filteredSales : sales;
+  const items = pageItems(data, salesPage);
+  let total = 0;
+  
+  items.forEach(item => {
+    const qty = item.quantity || 0;
+    const price = item.price || 0;
+    const rowTotal = qty * price;
+    total += rowTotal;
+    
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="date" value="${item.date || todayIso()}" onchange="onSaleChange(${item.id}, this.value, 'date')" /></td>
+      <td class="table-suggestions-container">
+        <input type="text" value="${escapeHtml(item.product || '')}" oninput="showTableSuggestions(this, ${item.id}, 'sale')" />
+        <div class="table-suggestions-list" style="display:none"></div>
+      </td>
+      <td><input type="number" value="${qty}" onchange="onSaleChange(${item.id}, this.value, 'quantity')" /></td>
+      <td><input type="number" value="${price}" onchange="onSaleChange(${item.id}, this.value, 'price')" /></td>
+      <td>${rowTotal} RWF</td>
+      <td><button class="btn btn-danger" onclick="deleteSale(${item.id})">Gusiba</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  
+  document.getElementById('salesTotal').textContent = total + ' RWF';
+}
+
+function renderProductsTable(){
+  const tbody = document.querySelector('#productsTable tbody'); 
+  tbody.innerHTML = '';
+  
+  products.forEach(item => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(item.name)}</td>
+      <td>${item.price} RWF</td>
+      <td><button class="btn btn-danger" onclick="deleteProduct(${item.id})">Gusiba</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* -------------------------
+  Add/update/delete rows
+------------------------- */
+async function addRow(type){
+  if(!isActiveSub(currentUser)) {
+    alert('Kwishyura RWF 1,500 kugirango ukomeze gukoresha.');
+    openSection('payment');
+    return;
+  }
+  
+  const base = { 
+    user: currentUser.phone, 
+    date: todayIso(), 
+    product: '', 
+    quantity: 1, 
+    price: 0 
+  };
+  
+  try {
+    let id;
+    if(type === 'purchase'){
+      id = await idbAdd('purchases', base);
+      purchases.unshift({ ...base, id });
+      purchasesPage = 0;
+      renderPurchasesTable();
+    } else if(type === 'sale'){
+      id = await idbAdd('sales', base);
+      sales.unshift({ ...base, id });
+      salesPage = 0;
+      renderSalesTable();
+    }
+    updateProfit();
+  } catch(e) {
+    alert('Ikosa mu kongeramo: ' + e.message);
+  }
+}
+
+async function onPurchaseChange(id, value, field){
+  if(!isActiveSub(currentUser)) return;
+  
+  const item = purchases.find(p => p.id === id);
+  if(!item) return;
+  
+  item[field] = field === 'quantity' || field === 'price' ? +value : value;
+  
+  try {
+    await idbPut('purchases', item);
+    renderPurchasesTable();
+    updateProfit();
+  } catch(e) {
+    alert('Ikosa mu guhindura: ' + e.message);
+  }
+}
+
+async function onSaleChange(id, value, field){
+  if(!isActiveSub(currentUser)) return;
+  
+  const item = sales.find(s => s.id === id);
+  if(!item) return;
+  
+  item[field] = field === 'quantity' || field === 'price' ? +value : value;
+  
+  try {
+    await idbPut('sales', item);
+    renderSalesTable();
+    updateProfit();
+  } catch(e) {
+    alert('Ikosa mu guhindura: ' + e.message);
+  }
+}
+
+async function deletePurchase(id){
+  if(!confirm('Emeza gusiba iki gicuruzwa?')) return;
+  
+  try {
+    await idbDelete('purchases', id);
+    purchases = purchases.filter(p => p.id !== id);
+    renderPurchasesTable();
+    updateProfit();
+  } catch(e) {
+    alert('Ikosa mu gusiba: ' + e.message);
+  }
+}
+
+async function deleteSale(id){
+  if(!confirm('Emeza gusiba iki gicuruzwa?')) return;
+  
+  try {
+    await idbDelete('sales', id);
+    sales = sales.filter(s => s.id !== id);
+    renderSalesTable();
+    updateProfit();
+  } catch(e) {
+    alert('Ikosa mu gusiba: ' + e.message);
+  }
+}
+
+/* -------------------------
+  Products management
+------------------------- */
+async function addProduct(){
+  if(!isActiveSub(currentUser)) {
+    alert('Kwishyura RWF 1,500 kugirango ukomeze gukoresha.');
+    openSection('payment');
+    return;
+  }
+  
+  const name = document.getElementById('prodName').value.trim();
+  const price = +document.getElementById('prodPrice').value;
+  
+  if(!name) {
+    alert('Andika izina ry\'igicuruzwa');
+    return;
+  }
+  
+  if(!price || price < 0) {
+    alert('Andika igiciro kizima');
+    return;
+  }
+  
+  const product = { 
+    user: currentUser.phone, 
+    name, 
+    price 
+  };
+  
+  try {
+    const id = await idbAdd('products', product);
+    products.push({ ...product, id });
+    renderProductsTable();
+    document.getElementById('prodName').value = '';
+    document.getElementById('prodPrice').value = '';
+    document.getElementById('suggestionsList').style.display = 'none';
+  } catch(e) {
+    alert('Ikosa mu kongeramo: ' + e.message);
+  }
+}
+
+async function deleteProduct(id){
+  if(!confirm('Emeza gusiba iki gicuruzwa?')) return;
+  
+  try {
+    await idbDelete('products', id);
+    products = products.filter(p => p.id !== id);
+    renderProductsTable();
+  } catch(e) {
+    alert('Ikosa mu gusiba: ' + e.message);
+  }
+}
+
+/* -------------------------
+  NEW FEATURE 1: Search by Date - FIXED VERSION
+------------------------- */
+function openSearchPopup() {
+  document.getElementById('searchPopup').style.display = 'block';
+  document.getElementById('overlay').style.display = 'block';
+}
+function closeSearchPopup() {
+  document.getElementById('searchPopup').style.display = 'none';
+  document.getElementById('overlay').style.display = 'none';
+}
+
+function applyDateFilter() {
+  const fromDate = document.getElementById('fromDate').value;
+  const toDate = document.getElementById('toDate').value;
+  
+  if (!fromDate && !toDate) {
+    // Clear filter if no dates selected
+    dateFilterActive = false;
+    closeSearchPopup();
+    updateTablesUI();
+    return;
+  }
+  
+  // Validate dates
+  if (fromDate && toDate && fromDate > toDate) {
+    alert('Itariki yo gutangirira ntishobora kuba munyuma y\'itariki yo kurangirira');
+    return;
+  }
+  
+  // Filter purchases
+  filteredPurchases = purchases.filter(p => {
+    const date = p.date || '';
+    return (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
+  });
+  
+  // Filter sales
+  filteredSales = sales.filter(s => {
+    const date = s.date || '';
+    return (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
+  });
+  
+  dateFilterActive = true;
+  purchasesPage = 0;
+  salesPage = 0;
+  closeSearchPopup();
+  updateTablesUI();
+}
+
+/* -------------------------
+  NEW FEATURE 2: Auto Suggestions - FIXED VERSION
+------------------------- */
+
+// For Products section
+function showProductSuggestions(input) {
+  const query = input.value.toLowerCase().trim();
+  const suggestionsList = document.getElementById('suggestionsList');
+  
+  // Clear previous suggestions
+  suggestionsList.innerHTML = '';
+  suggestionsList.style.display = 'none';
+  
+  if (query.length < 1) return;
+  
+  // Filter products that match the query
+  const matchedProducts = products.filter(product => 
+    product.name.toLowerCase().includes(query)
+  );
+  
+  if (matchedProducts.length === 0) return;
+  
+  // Show suggestions
+  matchedProducts.forEach(product => {
+    const item = document.createElement('div');
+    item.className = 'suggestion-item';
+    item.innerHTML = `
+      <span class="suggestion-name">${escapeHtml(product.name)}</span>
+      <span class="suggestion-price">${product.price} RWF</span>
+    `;
+    item.onclick = () => selectProductSuggestion(product);
+    suggestionsList.appendChild(item);
+  });
+  
+  suggestionsList.style.display = 'block';
+}
+
+function selectProductSuggestion(product) {
+  // Fill the product name and price fields
+  document.getElementById('prodName').value = product.name;
+  document.getElementById('prodPrice').value = product.price;
+  
+  // Hide suggestions
+  document.getElementById('suggestionsList').style.display = 'none';
+}
+
+// For Purchase and Sale tables - FIXED VERSION
+function showTableSuggestions(input, rowId, type) {
+  const query = input.value.toLowerCase().trim();
+  const container = input.parentElement;
+  const suggestionsList = container.querySelector('.table-suggestions-list');
+  
+  // Clear previous suggestions
+  suggestionsList.innerHTML = '';
+  suggestionsList.style.display = 'none';
+  
+  if (query.length < 1) return;
+  
+  // Filter products that match the query
+  const matchedProducts = products.filter(product => 
+    product.name.toLowerCase().includes(query)
+  );
+  
+  if (matchedProducts.length === 0) return;
+  
+  // Show suggestions
+  matchedProducts.forEach(product => {
+    const item = document.createElement('div');
+    item.className = 'suggestion-item';
+    item.innerHTML = `
+      <span class="suggestion-name">${escapeHtml(product.name)}</span>
+      <span class="suggestion-price">${product.price} RWF</span>
+    `;
+    item.onclick = () => selectTableSuggestion(product, rowId, type, input);
+    suggestionsList.appendChild(item);
+  });
+  
+  suggestionsList.style.display = 'block';
+}
+
+function selectTableSuggestion(product, rowId, type, input) {
+  // Store the current focus
+  const currentFocus = document.activeElement;
+  
+  // Fill the product name in the input
+  input.value = product.name;
+  
+  // Find the correct price input in the same row
+  const row = input.closest('tr');
+  const inputs = row.querySelectorAll('input[type="number"]');
+  // The price input is the second number input in the row (after quantity)
+  const priceInput = inputs[1];
+  
+  if (priceInput) {
+    priceInput.value = product.price;
+    
+    // Update the database - use setTimeout to ensure UI updates first
+    setTimeout(() => {
+      if (type === 'purchase') {
+        onPurchaseChange(rowId, product.name, 'product');
+        onPurchaseChange(rowId, product.price, 'price');
+      } else if (type === 'sale') {
+        onSaleChange(rowId, product.name, 'product');
+        onSaleChange(rowId, product.price, 'price');
+      }
+    }, 10);
+  }
+  
+  // Hide suggestions
+  const container = input.parentElement;
+  const suggestionsList = container.querySelector('.table-suggestions-list');
+  suggestionsList.style.display = 'none';
+  
+  // Restore focus to maintain cursor position
+  setTimeout(() => {
+    if (currentFocus === input) {
+      input.focus();
+      // Move cursor to end of text
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }, 20);
+}
+
+// Close suggestions when clicking outside
+document.addEventListener('click', function(e) {
+  // Close product suggestions
+  if (!e.target.closest('.suggestions-container')) {
+    document.getElementById('suggestionsList').style.display = 'none';
+  }
+  
+  // Close table suggestions
+  document.querySelectorAll('.table-suggestions-list').forEach(list => {
+    if (!e.target.closest('.table-suggestions-container')) {
+      list.style.display = 'none';
+    }
+  });
+});
+
+/* -------------------------
+  Profit calculation
+------------------------- */
+function updateProfit(){
+  // Calculate total purchases
+  const totalPurchases = purchases.reduce((sum, p) => {
+    return sum + ((p.quantity || 0) * (p.price || 0));
+  }, 0);
+  
+  // Calculate total sales
+  const totalSales = sales.reduce((sum, s) => {
+    return sum + ((s.quantity || 0) * (s.price || 0));
+  }, 0);
+  
+  const profit = totalSales - totalPurchases;
+  
+  document.getElementById('profitPurchases').textContent = `Inyungu: ${profit} RWF`;
+  document.getElementById('profitSales').textContent = `Inyungu: ${profit} RWF`;
+}
+
+/* -------------------------
+  Payment processing - FIXED VERSION
+------------------------- */
+function verifyPayment(){
+  const msg = document.getElementById('paymentMsg').value.trim();
+  if(!msg) {
+    alert('Andika ubutumwa bwa Mobile Money');
+    return;
+  }
+  
+  // Parse payment message
+  const parsed = parsePaymentMessage(msg);
+  if(!parsed) {
+    alert('Ntago ubutumya bwa Mobile Money bushimishije. Gerageza nanone.');
+    return;
+  }
+  
+  // Display payment details
+  document.getElementById('detectedTxid').textContent = parsed.txid || 'N/A';
+  document.getElementById('detectedAmount').textContent = parsed.amount + ' RWF';
+  document.getElementById('detectedRecipient').textContent = parsed.recipient || 'N/A';
+  document.getElementById('detectedCodeId').textContent = parsed.codeId || 'N/A';
+  document.getElementById('paymentDetails').style.display = 'block';
+  
+  // Check if payment is valid
+  if(parsed.amount >= 1500 && endsWithShort(parsed.recipient, '627763')) {
+    processPayment(parsed);
+  } else {
+    document.getElementById('paymentStatus').textContent = '❌ Ishyura ritari ryemewe. Reba amakuru.';
+    document.getElementById('paymentStatus').style.color = '#b00020';
+  }
+}
+
+function parsePaymentMessage(msg){
+  // Normalize: remove commas from numbers (e.g. 1,500 → 1500)
+  const cleanMsg = msg.replace(/,/g, '');
+
+  // Extract data
+  const amountMatch = cleanMsg.match(/payment\s+of\s+(\d+)\s*RWF/i);
+  const txidMatch = cleanMsg.match(/TxId[:=](\d+)/i);
+  const recipientMatch = cleanMsg.match(/to\s+([A-Za-z]+)\s+(\d+)/i);
+
+  if(!amountMatch || !txidMatch || !recipientMatch) return null;
+
+  return {
+    txid: txidMatch[1],
+    amount: parseInt(amountMatch[1]),
+    recipient: recipientMatch[2],
+    codeId: txidMatch[1]
+  };
+}
+
+async function processPayment(payment){
+  try {
+    document.getElementById('paymentStatus').textContent = 'Iyegerayo...';
+    document.getElementById('paymentStatus').style.color = '#666';
+    
+    // Check if transaction was already processed
+    const existing = await idbGet('transactions', payment.txid);
+    if(existing) {
+      document.getElementById('paymentStatus').textContent = '❌ Ishyura ryamaze guhabwa serivisi.';
+      document.getElementById('paymentStatus').style.color = '#b00020';
+      return;
+    }
+    
+    // Update user payment date
+    currentUser.paymentDate = new Date().toISOString();
+    await idbPut('users', currentUser);
+    
+    // Record transaction
+    await idbAdd('transactions', {
+      txid: payment.txid,
+      user: currentUser.phone,
+      amount: payment.amount,
+      date: new Date().toISOString()
+    });
+    
+    document.getElementById('paymentStatus').textContent = '✅ Ishyura ryakiriwe! Konti yawe yongewe iminsi 30.';
+    document.getElementById('paymentStatus').style.color = '#4caf50';
+    
+    // Clear message
+    document.getElementById('paymentMsg').value = '';
+    document.getElementById('paymentDetails').style.display = 'none';
+    
+    // Update UI
+    updateSubscriptionUI();
+    
+  } catch(e) {
+    console.error('Payment processing error:', e);
+    document.getElementById('paymentStatus').textContent = '❌ Ikosa mu gukora ishyura: ' + e.message;
+    document.getElementById('paymentStatus').style.color = '#b00020';
+  }
+}
+
+// Initialize app when page loads
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
+```
